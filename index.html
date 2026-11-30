@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared Bookshelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, friendly, a club's shared list
+   IDEA: a real bookshelf in a shared reading room
+   PICTURE: the shelf itself — every entry is a spine, coloured by genre
+   COLOUR and TYPE: cozy — oat ground, cocoa ink, terracotta, honey, warm wood; muted genre spines; Fraunces + Inter
+   LAYOUT: band with shelf, then add form beside a catalog of cards */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6eee4,#1d1612);--ink:light-dark(#3b2a22,#f2e6d8);--mute:light-dark(#7a6656,#b9a796);
+--line:light-dark(#e6d7c5,#3a2d24);--card:light-dark(#fffaf3,#271e18);--field:light-dark(#fbf4ea,#2f251e);
+--band:light-dark(#e9d6c0,#3a2a20);--bandInk:light-dark(#3b2a22,#f2e6d8);--wood:light-dark(#8a5a3b,#6b4630);
+--acc:light-dark(#c98a2e,#e0b468);--btn:light-dark(#b8643f,#c97650);--btnInk:#fff8f0;--rose:light-dark(#a3412f,#f0a08a);
+--stbg:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.25));--pop:light-dark(rgba(224,180,104,.75),rgba(201,138,46,.55));--spineInk:#3b2a22}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.top{--bandInk:#fff4e6;--stbg:light-dark(rgba(251,243,233,.94),rgba(39,30,24,.94));background:linear-gradient(180deg,rgba(30,18,10,.45),rgba(30,18,10,.15) 45%,rgba(30,18,10,.35)),url(shelfphoto.jpg) center/cover no-repeat,#5a3a24;color:var(--bandInk);padding-bottom:0}
+.top h1{text-shadow:0 2px 6px rgba(0,0,0,.7),0 0 18px rgba(0,0,0,.5)}
+@media(min-width:801px){.top h1,header.top>p{white-space:nowrap;max-width:none}}
+.top h1{padding-top:clamp(0px,1vw,10px);text-align:center;align-self:center}
+.top{display:flex;flex-direction:column;min-height:clamp(340px,36vw,520px)}.top>.shelf{margin-top:auto}
+@media(max-width:600px){.top{min-height:320px}}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:8px 0 0;opacity:.85;max-width:60ch}
+.stats{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:14px;opacity:.9}
+.stats b{font-size:17px}
+.shelf{margin-top:28px;display:flex;align-items:flex-end;gap:3px;min-height:170px;overflow-x:auto;padding:0 4px;scrollbar-width:thin}
+.shelf::after{content:"";flex:none;width:4px}
+.shelf:empty{min-height:28px}
+.board{height:16px;background:var(--wood);margin:0 calc(-1*max(5vw,16px));box-shadow:0 6px 0 rgba(0,0,0,.22) inset}
+.top .status{color:var(--ink);text-shadow:none}
+.spine{flex:none;width:34px;border:0;border-radius:3px 3px 0 0;cursor:pointer;color:var(--spineInk);font:600 12px/1 Inter,sans-serif;
+writing-mode:vertical-rl;transform:rotate(180deg);padding:10px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+box-shadow:inset -5px 0 0 rgba(0,0,0,.08),inset 3px 0 0 rgba(255,255,255,.45);transition:transform .2s}
+.spine:hover,.spine:focus-visible{transform:rotate(180deg) translateY(8px);outline:2px solid var(--acc)}
+.empty-shelf{color:var(--bandInk);opacity:.75;align-self:center;padding:20px 0}
+.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 calc(-1*max(5vw,16px));padding:10px max(5vw,16px);background:var(--stbg);font-size:14px;color:var(--bandInk)}
+.status .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.latest{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1 1 auto}
+.status .stats{margin:0 0 0 auto;opacity:.9;font-size:14px}
+.status b{font-weight:600}.status .ago{opacity:.75;white-space:nowrap}
+.status.pop{animation:pop 1.6s ease-out}
+@keyframes pop{0%{background:var(--pop)}100%{background:var(--stbg)}}
+.wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,40px);max-width:1240px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;align-self:start}
+@media(min-width:861px){.panel{position:sticky;top:16px}}
+.panel h2{font-size:24px;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-height:44px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.stars{display:flex;gap:4px}
+.stars button{width:40px;height:44px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;padding:0;filter:grayscale(1);opacity:.3;transition:opacity .15s,transform .15s}
+.stars button.on{filter:none;opacity:1}
+.stars button:hover{transform:scale(1.12)}
+.ck{white-space:nowrap;font-size:15px;letter-spacing:1px}.ck .off{filter:grayscale(1);opacity:.3}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;font:600 15px Inter,sans-serif;cursor:pointer;background:var(--btn);color:var(--btnInk)}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.msg{font-size:14px;color:var(--mute);margin-top:10px;min-height:1.4em}
+#nmMsg{color:var(--rose)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.tools input{flex:1 1 220px}.tools select{flex:0 1 170px}
+.list{display:grid;gap:12px}
+.book{display:grid;grid-template-columns:8px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;scroll-margin-top:16px}
+.book.flash{outline:3px solid var(--acc)}
+.book .tab{background:var(--c)}
+.book .in{padding:14px 16px}
+.book h3{font:700 20px/1.2 Fraunces,Georgia,serif;margin:0}
+.meta{color:var(--mute);font-size:14px;margin-top:2px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--c);color:var(--spineInk);margin-right:6px}
+.rate{color:var(--acc);letter-spacing:1px;white-space:nowrap}
+.note{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;font-size:13px;color:var(--mute)}
+.foot .sp{flex:1}
+.link{background:none;border:0;color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;min-height:36px;padding:0 6px;text-decoration:underline}
+.link.del{color:var(--rose)}
+.spoil{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.spoil summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:14px;color:var(--rose);list-style:none}
+.spoil summary::-webkit-details-marker{display:none}
+.spoil summary::before{content:"▸";margin-right:8px;transition:transform .15s}
+.spoil[open] summary::before{transform:rotate(90deg)}
+.spoil summary:focus-visible{outline:2px solid var(--acc)}
+.fspoil{margin-top:0}.fspoil summary{color:var(--mute);font-weight:500}.fsb{padding:0 10px 10px}
+.spoil p{margin:0;padding:0 14px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.blank{border:1px dashed var(--line);border-radius:12px;padding:32px;text-align:center;color:var(--mute)}
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(29,22,18,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.modal[hidden]{display:none}
+.mbox{width:min(420px,100%);background:var(--card);color:var(--ink);border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.mbox h2{font-size:28px;margin-bottom:6px}.mbox p{margin:0 0 6px;color:var(--mute);font-size:15px}
+.mbox .row{justify-content:flex-end}
+.rlabel{font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 0}
+.rules{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.rules li{display:flex;gap:8px;align-items:baseline}
+.rules li::before{content:"○";flex:none;width:1em;text-align:center}
+.rules li.ok{color:light-dark(#4f7a4f,#9fcf9f)}.rules li.ok::before{content:"✓"}
+.rules li.bad{color:var(--rose)}.rules li.bad::before{content:"✕"}
+.me{font-size:14px;color:var(--mute);margin:-4px 0 4px}.me b{color:var(--ink)}
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(29,22,18,.35);opacity:0;transition:opacity .2s}
+.scrim.open{opacity:1}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(420px,100vw);background:var(--card);color:var(--ink);box-shadow:-12px 0 40px rgba(0,0,0,.25);overflow-y:auto;transform:translateX(100%);transition:transform .22s ease-out}
+.drawer.open{transform:none}
+.dwhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+.dwlabel{font-size:13px;font-weight:600;color:var(--mute)}
+.dwx{width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:18px;cursor:pointer}
+.dwx:hover{background:var(--field)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cover{margin:20px 20px 0;min-height:190px;border-radius:6px 12px 12px 6px;background:var(--c);color:var(--spineInk);padding:24px 22px;display:flex;flex-direction:column;justify-content:flex-end;
+box-shadow:inset 10px 0 0 rgba(0,0,0,.08),inset 13px 0 0 rgba(255,255,255,.35),0 8px 20px rgba(0,0,0,.15)}
+.ctitle{font:700 clamp(24px,6vw,30px)/1.1 Fraunces,Georgia,serif;text-wrap:balance;overflow-wrap:anywhere}
+.cauthor{margin-top:6px;font-size:15px;font-weight:500;opacity:.85}
+.dwin{padding:16px 20px 28px}
+.dwrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dwin h4{margin:18px 0 4px;font-size:13px;font-weight:600;color:var(--mute)}
+.dwin .note{margin-top:0}.dwby{margin-top:16px}
+.dwin .foot{margin-top:14px}
+@media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+.notice{background:light-dark(#f6e7cf,#3a2c1c);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.sample{font-size:12px;color:var(--mute);margin-top:10px}
+@media(prefers-reduced-motion:reduce){.spine,.stars button,.spoil summary::before{transition:none}}
+</style>
+<!-- Firebase (free Spark plan). Pinned versions of the official "compat" SDK. -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<header class="band top">
+  <h1>Our shared bookshelf</h1>
+  <div class="shelf" id="shelf" aria-label="Bookshelf"></div>
+  <div class="board"></div>
+  <div class="status"><div class="latest" id="status" role="status" aria-live="polite"><span class="dot"></span><span>Connecting to the shelf…</span></div><div class="stats" id="stats"></div></div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <section class="panel" aria-labelledby="formTitle">
+      <h2 id="formTitle">Add a book</h2>
+      <div class="me" id="signedOut" hidden>Sign in to add books. <button type="button" class="btn ghost" id="signIn" style="margin-top:8px">Sign in with Google</button></div>
+      <div class="me" id="meLine" hidden>Posting as <b id="meName"></b> · <button type="button" class="link" id="meChange">Change</button> · <button type="button" class="link" id="signOut">Sign out</button></div>
+      <form id="form" novalidate>
+        <label for="fTitle">Title *</label>
+        <input id="fTitle" maxlength="160" required autocomplete="off">
+        <label for="fAuthor">Author *</label>
+        <input id="fAuthor" maxlength="120" required autocomplete="off">
+        <label for="fGenre">Genre *</label>
+        <select id="fGenre" required></select>
+        <label>Rating *</label>
+        <div class="stars" id="fStars" role="radiogroup" aria-label="Rating"></div>
+        <label for="fNote">Why read it?</label>
+        <textarea id="fNote" maxlength="1000"></textarea>
+        <label for="fSummary">Summary *SPOILERS INCLUDED*</label>
+        <details class="spoil fspoil" id="fSumBox">
+          <summary>Write a summary</summary>
+          <div class="fsb"><textarea id="fSummary" maxlength="5000" aria-label="Summary, spoilers included" placeholder="Readers only see this if they open the dropdown"></textarea></div>
+        </details>
+        <div class="row">
+          <button class="btn" id="save" type="submit">Add to shelf</button>
+          <button class="btn ghost" id="cancel" type="button" hidden>Cancel edit</button>
+        </div>
+        <div class="msg" id="msg" role="status"></div>
+      </form>
+    </section>
+
+    <section aria-label="Catalog">
+      <div id="notice"></div>
+      <div class="tools">
+        <input id="q" type="search" placeholder="Search title, author or notes" aria-label="Search">
+        <select id="fg" aria-label="Filter by genre"></select>
+        <select id="sort" aria-label="Sort">
+          <option value="new">Newest first</option>
+          <option value="title">Title A–Z</option>
+          <option value="author">Author A–Z</option>
+          <option value="rating">Highest rated</option>
+        </select>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+  </div>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden role="dialog" aria-modal="false" aria-labelledby="dwTitle">
+  <div class="dwhead"><span class="dwlabel">Book profile</span><h2 class="sr" id="dwTitle"></h2><button class="dwx" id="dwClose" type="button" aria-label="Close book profile">✕</button></div>
+  <div id="dwBody"></div>
+</aside>
+
+<div class="modal" id="nameModal" hidden role="dialog" aria-modal="true" aria-labelledby="nmTitle">
+  <form class="mbox" id="nameForm" novalidate>
+    <h2 id="nmTitle">Create a username</h2>
+    <p id="nmSub">This is how your name shows on the books you add.</p>
+    <label for="nmInput">Username *</label>
+    <input id="nmInput" maxlength="24" autocomplete="nickname" spellcheck="false" aria-describedby="nmRules">
+    <div class="rlabel" id="nmRulesLabel">Requirements:</div>
+    <ul class="rules" id="nmRules" aria-labelledby="nmRulesLabel">
+      <li data-r="len">3 to 24 characters</li>
+      <li data-r="chars">Letters, numbers, spaces, dots (.), dashes (-) and underscores (_) only</li>
+      <li data-r="ends">Starts and ends with a letter or number</li>
+    </ul>
+    <div class="msg" id="nmMsg" role="status"></div>
+    <div class="row"><button class="btn ghost" type="button" id="nmCancel" hidden>Cancel</button><button class="btn" type="submit" id="nmSave">Save username</button></div>
+  </form>
+</div>
+
+<script>
+{
+const GENRES=[["Fiction","#9fb4c7"],["Mystery & Thriller","#9a93ab"],["Sci-Fi & Fantasy","#ae9fc2"],["Romance","#dca097"],
+["Nonfiction","#d9bb82"],["Biography & Memoir","#cf9775"],["Business","#93b3a5"],["Self-Help","#e3b86e"],
+["History","#b99c84"],["Science & Tech","#97b2c0"],["Poetry","#c999ad"],["Other","#bdb1a4"]];
+const colorOf=g=>(GENRES.find(x=>x[0]===g)||GENRES[GENRES.length-1])[1];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let db=null,auth=null,me=null,admin=false,shelves={},wq=Promise.resolve(),canWrite=true,books=[],names={},rating=0,editing=null,pendingDel=null;
+const openSum=new Set();
+
+$("fGenre").innerHTML=`<option value="" selected disabled>Choose a genre</option>`+GENRES.map(g=>`<option>${esc(g[0])}</option>`).join("");
+$("fg").innerHTML=`<option value="">All genres</option>`+GENRES.map(g=>`<option>${esc(g[0])}</option>`).join("");
+
+function drawStars(){
+  $("fStars").innerHTML=[1,2,3,4,5].map(n=>`<button type="button" role="radio" aria-checked="${n===rating}" aria-label="${n} cookie${n>1?"s":""}" data-n="${n}" class="${n<=rating?"on":""}">🍪</button>`).join("");
+}
+$("fStars").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const n=+b.dataset.n;rating=rating===n?0:n;drawStars()});
+drawStars();
+
+function notice(t){$("notice").innerHTML=t?`<div class="notice">${esc(t)}</div>`:""}
+function say(t){$("msg").textContent=t}
+
+function view(){
+  const q=$("q").value.trim().toLowerCase(),g=$("fg").value,s=$("sort").value;
+  let v=books.filter(b=>(!g||b.genre===g)&&(!q||[b.title,b.author,b.note].join(" ").toLowerCase().includes(q)));
+  const cmp=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:"base"});
+  if(s==="title")v.sort((a,b)=>cmp(a.title,b.title));
+  else if(s==="author")v.sort((a,b)=>cmp(a.author,b.author));
+  else if(s==="rating")v.sort((a,b)=>(b.rating||0)-(a.rating||0)||b.addedAt-a.addedAt);
+  else v.sort((a,b)=>b.addedAt-a.addedAt);
+  return v;
+}
+
+let lastTop=null,loaded=false;
+function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" hr ago";const d=Math.round(h/24);return d+" day"+(d>1?"s":"")+" ago"}
+function renderStatus(){
+  const el=$("status");if(!loaded)return;
+  if(!books.length){el.innerHTML=`<span class="dot"></span><span>No books on the shelf yet. Add the first one below.</span>`;lastTop=null;return}
+  const b=books.reduce((a,x)=>x.addedAt>a.addedAt?x:a,books[0]);
+  const who=b.addedBy&&b.addedBy===me?"you":nameOf(b.addedBy,"someone");
+  el.innerHTML=`<span class="dot"></span><span>Latest: <b>${esc(b.title)}</b> by ${esc(b.author)}, added by ${esc(who)}</span><span class="ago">· ${esc(ago(b.addedAt))}</span>`;
+  if(lastTop!==null&&lastTop!==b.id&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const bx=el.parentElement;bx.classList.remove("pop");void bx.offsetWidth;bx.classList.add("pop")}
+  lastTop=b.id;
+}
+setInterval(renderStatus,60000);
+function render(){
+  const people=new Set(books.map(b=>b.addedBy).filter(Boolean)).size;
+  $("stats").innerHTML=`<span><b>${books.length}</b> book${books.length===1?"":"s"}</span><span><b>${people}</b> contributor${people===1?"":"s"}</span>`;
+  const shelf=[...books].sort((a,b)=>a.addedAt-b.addedAt);
+  $("shelf").innerHTML=shelf.length?shelf.map(b=>{
+    const h=120+((b.title||"").length*7+(b.author||"").length*3)%50;
+    return `<button class="spine" style="height:${h}px;background:${colorOf(b.genre)}" data-id="${esc(b.id)}" title="${esc(b.title)} — ${esc(b.author)}">${esc(b.title)}</button>`;
+  }).join(""):"";
+  renderStatus();
+  renderDrawer();
+  const v=view();
+  $("list").innerHTML=v.length?v.map(b=>{
+    const mine=b.addedBy&&b.addedBy===me, may=canWrite&&(mine||admin);
+    const who=mine?"you":nameOf(b.addedBy,"Someone");
+    const when=b.addedAt?new Date(b.addedAt).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"";
+    const stars=b.rating?`<span class="ck" role="img" aria-label="${b.rating} of 5 cookies">${"🍪".repeat(b.rating)}<span class="off">${"🍪".repeat(5-b.rating)}</span></span>`:"";
+    const confirming=pendingDel===b.id;
+    return `<article class="book" id="b-${esc(b.id)}" style="--c:${colorOf(b.genre)}"><div class="tab"></div><div class="in">
+      <h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)}</div>
+      <div style="margin-top:6px"><span class="chip">${esc(b.genre||"Other")}</span>${stars}</div>
+      ${b.note?`<p class="note">${esc(b.note)}</p>`:""}
+      ${b.summary?`<details class="spoil" data-id="${esc(b.id)}"${openSum.has(b.id)?" open":""}><summary>Summary *SPOILERS INCLUDED*</summary><p>${esc(b.summary)}</p></details>`:""}
+      <div class="foot"><span>Added by ${esc(who)}${when?" · "+esc(when):""}</span><span class="sp"></span>
+      ${may?(confirming?`<span>Remove this book?</span><button class="link del" data-act="yes" data-id="${esc(b.id)}">Remove</button><button class="link" data-act="no">Keep</button>`
+        :`<button class="link" data-act="edit" data-id="${esc(b.id)}">Edit</button><button class="link del" data-act="del" data-id="${esc(b.id)}">Remove</button>`):""}
+      </div></div></article>`;
+  }).join(""):`<div class="blank">${books.length?"No books match that search.":"No books yet. Use the form to add the first one."}</div>`;
+}
+
+// Usernames live in profiles/<person id>; only that person (and the owner) can write it.
+let profiles={},profLoaded=false;
+const nameOf=(id,fb)=>(profiles[id]&&profiles[id].username)||names[id]||fb;
+const NAME_RE=/^[A-Za-z0-9][A-Za-z0-9 _.\-]{1,22}[A-Za-z0-9]$/;
+function showMe(){
+  const u=me&&profiles[me]&&profiles[me].username;
+  $("signedOut").hidden=!!me||!auth;
+  $("meLine").hidden=!u;if(u)$("meName").textContent=u;
+}
+function openNameModal(change){
+  const cur=me&&profiles[me]&&profiles[me].username||"";
+  $("nmTitle").textContent=change?"Change your username":"Create a username";
+  $("nmSub").textContent=change?"Your new name will show on all the books you've added.":"Welcome! This is how your name shows on the books you add.";
+  $("nmCancel").hidden=!change;$("nmInput").value=cur;$("nmMsg").textContent="";showRules(false);
+  $("nameModal").hidden=false;setTimeout(()=>$("nmInput").focus(),0);
+}
+function checkName(v){
+  const taken=Object.entries(profiles).some(([id,p])=>id!==me&&String(p.username||"").toLowerCase()===v.toLowerCase());
+  return {len:v.length>=3&&v.length<=24,chars:/^[A-Za-z0-9 _.\-]*$/.test(v),ends:/^[A-Za-z0-9](.*[A-Za-z0-9])?$/.test(v),free:!!v&&!taken};
+}
+function showRules(force){
+  const v=$("nmInput").value.trim().replace(/\s+/g," "),r=checkName(v);
+  for(const li of $("nmRules").children){const ok=r[li.dataset.r];li.className=(!v&&!force)?"":ok?"ok":"bad"}
+  return r;
+}
+$("nmInput").addEventListener("input",()=>{const r=showRules(false),v=$("nmInput").value.trim();$("nmMsg").textContent=v&&!r.free?"That username is already taken. Try another.":""});
+$("meChange").addEventListener("click",()=>openNameModal(true));
+$("nmCancel").addEventListener("click",()=>{$("nameModal").hidden=true});
+$("nameForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v=$("nmInput").value.trim().replace(/\s+/g," ");
+  const r=showRules(true);
+  if(!(r.len&&r.chars&&r.ends)){$("nmMsg").textContent="That username doesn't meet the requirements above.";$("nmInput").focus();return}
+  if(!r.free){$("nmMsg").textContent="That username is already taken. Try another.";$("nmInput").focus();return}
+  $("nmSave").disabled=true;
+  try{
+    const ref=db.collection("profiles").doc(me);const old=profiles[me]||{};
+    await ref.set({username:v,createdAt:old.createdAt||Date.now(),updatedAt:Date.now()});
+    profiles={...profiles,[me]:{...old,username:v}};
+    $("nameModal").hidden=true;showMe();render();
+  }catch(err){$("nmMsg").textContent="Couldn't save. Check your connection and try again."}
+  finally{$("nmSave").disabled=false}
+});
+$("nameModal").addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("nmCancel").hidden){$("nameModal").hidden=true;return}
+  if(e.key!=="Tab")return;
+  const f=[...$("nameModal").querySelectorAll("input,button:not([hidden])")];const i=f.indexOf(document.activeElement);
+  if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}
+});
+
+function loadNames(){} // usernames come from the profiles collection
+
+let drawerId=null,drawerFrom=null;
+function openDrawer(id,from){drawerId=id;drawerFrom=from||null;pendingDel=null;renderDrawer();$("scrim").hidden=false;$("drawer").hidden=false;requestAnimationFrame(()=>{$("drawer").classList.add("open");$("scrim").classList.add("open")});$("dwClose").focus()}
+function closeDrawer(){if(drawerId===null)return;drawerId=null;$("drawer").classList.remove("open");$("scrim").classList.remove("open");
+  const done=()=>{if(drawerId===null){$("drawer").hidden=true;$("scrim").hidden=true}};
+  matchMedia("(prefers-reduced-motion: reduce)").matches?done():setTimeout(done,220);
+  if(drawerFrom&&document.body.contains(drawerFrom))drawerFrom.focus()}
+function renderDrawer(){
+  if(drawerId===null)return;
+  const b=books.find(x=>x.id===drawerId);
+  if(!b){$("dwBody").innerHTML=`<p class="meta" style="padding:24px">This book was removed from the shelf.</p>`;$("dwTitle").textContent="Book removed";return}
+  const mine=b.addedBy&&b.addedBy===me, may=canWrite&&(mine||admin);
+  const who=mine?"you":nameOf(b.addedBy,"someone");
+  const fmt=t=>new Date(t).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"});
+  const ck=b.rating?`<span class="ck" role="img" aria-label="${b.rating} of 5 cookies">${"🍪".repeat(b.rating)}<span class="off">${"🍪".repeat(5-b.rating)}</span></span> <span class="meta">${b.rating} of 5</span>`:`<span class="meta">Not rated</span>`;
+  $("dwTitle").textContent=b.title;
+  $("dwBody").innerHTML=`<div class="cover" style="--c:${colorOf(b.genre)}"><div class="ctitle">${esc(b.title)}</div><div class="cauthor">${esc(b.author)}</div></div>
+    <div class="dwin">
+      <div class="dwrow"><span class="chip" style="--c:${colorOf(b.genre)}">${esc(b.genre||"Other")}</span>${ck}</div>
+      <h4>Why read it?</h4>${b.note?`<p class="note">${esc(b.note)}</p>`:`<p class="meta">No note added.</p>`}
+      ${b.summary?`<details class="spoil"><summary>Summary *SPOILERS INCLUDED*</summary><p>${esc(b.summary)}</p></details>`:""}
+      <p class="meta dwby">Added by ${esc(who)}${b.addedAt?" on "+esc(fmt(b.addedAt)):""}</p>
+      ${may?`<div class="foot">${pendingDel===b.id?`<span>Remove this book?</span><button class="link del" data-act="yes" data-id="${esc(b.id)}">Remove</button><button class="link" data-act="no">Keep</button>`
+        :`<button class="btn ghost" data-act="edit" data-id="${esc(b.id)}">Edit</button><button class="link del" data-act="del" data-id="${esc(b.id)}">Remove</button>`}</div>`:""}
+    </div>`;
+}
+$("shelf").addEventListener("click",e=>{const s=e.target.closest(".spine");if(s)openDrawer(s.dataset.id,s)});
+$("dwClose").addEventListener("click",closeDrawer);
+$("scrim").addEventListener("click",closeDrawer);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawerId!==null&&$("nameModal").hidden)closeDrawer()});
+$("list").addEventListener("toggle",e=>{const d=e.target;if(!d.matches||!d.matches("details.spoil"))return;d.open?openSum.add(d.dataset.id):openSum.delete(d.dataset.id)},true);
+["q","fg","sort"].forEach(id=>$(id).addEventListener("input",render));
+
+function resetForm(){editing=null;$("form").reset();$("fSumBox").open=false;rating=0;drawStars();$("formTitle").textContent="Add a book";$("save").textContent="Add to shelf";$("cancel").hidden=true}
+$("cancel").addEventListener("click",()=>{resetForm();say("")});
+
+async function onAct(e){
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const act=b.dataset.act,id=b.dataset.id;
+  if(act==="edit"){
+    const bk=books.find(x=>x.id===id);if(!bk)return;
+    editing=id;$("fTitle").value=bk.title||"";$("fAuthor").value=bk.author||"";$("fGenre").value=bk.genre||"Other";
+    $("fNote").value=bk.note||"";$("fSummary").value=bk.summary||"";$("fSumBox").open=!!bk.summary;rating=bk.rating||0;drawStars();
+    $("formTitle").textContent="Edit book";$("save").textContent="Save changes";$("cancel").hidden=false;say("");
+    closeDrawer();$("fTitle").focus();$("form").scrollIntoView({block:"start"});
+  }else if(act==="del"){pendingDel=id;render()}
+  else if(act==="no"){pendingDel=null;render()}
+  else if(act==="yes"){
+    pendingDel=null;
+    const bk=books.find(x=>x.id===id);if(!bk)return;
+    try{await writeShelf(bk.addedBy,items=>{delete items[id]});if(editing===id)resetForm();if(drawerId===id)closeDrawer()}catch(err){notice("Couldn't remove that book. Try again in a moment.");render()}
+  }
+}
+$("list").addEventListener("click",onAct);
+$("dwBody").addEventListener("click",onAct);
+
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+// Each person's books live in one document, shelves/<their id>; the rules let only them (and the owner) write it.
+function writeShelf(uid,mutate){
+  const run=async()=>{
+    const ref=db.collection("shelves").doc(uid);
+    const snap=await ref.get();
+    const items=JSON.parse(JSON.stringify((snap.exists&&snap.data().items)||{}));
+    mutate(items);
+    await ref.set({items});
+  };
+  const p=wq.then(run,run);wq=p.catch(()=>{});return p;
+}
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!db){say("The shelf isn't connected yet, so books can't be saved.");return}
+  if(!canWrite){say("You have view-only access, so you can't add books.");return}
+  if(!me){say("Sign in with Google to add books.");signIn();return}
+  if(!(profiles[me]&&profiles[me].username)){openNameModal(false);return}
+  const title=$("fTitle").value.trim(),author=$("fAuthor").value.trim();
+  const genre=$("fGenre").value;
+  if(!title||!author||!genre||!rating){say("Please add a title, an author, a genre and a rating.");(!title?$("fTitle"):!author?$("fAuthor"):!genre?$("fGenre"):$("fStars").querySelector("button")).focus();return}
+  const data={title,author,genre:$("fGenre").value,rating,note:$("fNote").value.trim(),summary:$("fSummary").value.trim()};
+  $("save").disabled=true;
+  try{
+    if(editing){const id=editing,old=books.find(x=>x.id===id);if(!old)throw{code:"gone"};await writeShelf(old.addedBy,items=>{items[id]={...data,addedAt:old.addedAt||Date.now(),editedAt:Date.now()}});say("Saved.")}
+    else{const id=newId();await writeShelf(me,items=>{items[id]={...data,addedAt:Date.now()}});say(`Added “${title}”.`)}
+    resetForm();
+  }catch(err){
+    if(err&&err.code==="permission-denied")say("You don't have permission to change that book.");
+    else if(err&&err.code==="gone")say("That book was removed while you were editing it.");
+    else if(err&&err.code==="resource-exhausted")say("The shelf hit today's free usage limit. Try again tomorrow.");
+    else say("Couldn't save. Check your connection and try again.");
+  }finally{$("save").disabled=false}
+});
+
+render();
+
+function signIn(){
+  if(!auth)return;
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(err=>{
+    if(err&&err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")notice("Couldn't sign in. Check that pop-ups are allowed and try again.");
+  });
+}
+$("signIn").addEventListener("click",signIn);
+$("signOut").addEventListener("click",()=>{if(auth)auth.signOut()});
+
+(()=>{
+  const cfg=window.FIREBASE_CONFIG;
+  if(typeof firebase==="undefined"||!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith("PASTE")){
+    notice("This bookshelf isn't connected to Firebase yet. Paste your project's settings into config.js.");
+    $("status").innerHTML=`<span class="dot"></span><span>Shelf not connected.</span>`;return;
+  }
+  firebase.initializeApp(cfg);
+  db=firebase.firestore();auth=firebase.auth();
+  canWrite=false;showMe();
+  auth.onAuthStateChanged(u=>{
+    me=u?u.uid:null;canWrite=!!u;
+    admin=!!(u&&window.OWNER_UID&&u.uid===window.OWNER_UID);
+    showMe();render();
+    if(me&&profLoaded&&!(profiles[me]&&profiles[me].username))openNameModal(false);
+    if(!me){$("nameModal").hidden=true}
+  });
+  let timer=setTimeout(()=>notice("Still connecting to the shelf. What you see may be out of date."),10000);
+  db.collection("shelves").onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(timer);notice("")}
+    const out=[];
+    for(const d of snap.docs){const items=(d.data()||{}).items;if(!items||typeof items!=="object")continue;
+      for(const [id,x0] of Object.entries(items)){const x=x0||{};out.push({id:String(id),title:String(x.title||""),author:String(x.author||""),genre:String(x.genre||"Other"),
+        rating:Math.max(0,Math.min(5,Math.round(+x.rating||0))),note:String(x.note||""),summary:String(x.summary||""),addedBy:d.id,addedAt:+x.addedAt||0})}}
+    books=out.sort((a,b)=>b.addedAt-a.addedAt);
+    loaded=true;render();
+  },err=>{clearTimeout(timer);notice("Couldn't load the shelf. Check your Firestore rules, then reload the page.")});
+  db.collection("profiles").onSnapshot(snap=>{
+    const m={};for(const d of snap.docs){const x=d.data()||{};m[d.id]={username:String(x.username||"").slice(0,24),createdAt:+x.createdAt||0}}
+    profiles=m;render();showMe();
+    if(!snap.metadata.fromCache&&!profLoaded){profLoaded=true;if(me&&!(profiles[me]&&profiles[me].username))openNameModal(false)}
+  },()=>{});
+})();
+}
+</script>
+</body>
+</html>
