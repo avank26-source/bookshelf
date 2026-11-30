@@ -433,10 +433,25 @@ $("form").addEventListener("submit",async e=>{
 
 render();
 
+const SIGNIN_HELP={
+  "auth/unauthorized-domain":"This site's address isn't on Firebase's list of authorized domains. Add it under Authentication → Settings → Authorized domains.",
+  "auth/operation-not-allowed":"Google sign-in isn't turned on yet. Enable it under Authentication → Sign-in method → Google.",
+  "auth/network-request-failed":"Couldn't reach Google. Check your internet connection and try again.",
+  "auth/internal-error":"Google sign-in hit a problem. Try again, or try a different browser."
+};
 function signIn(){
   if(!auth)return;
-  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(err=>{
-    if(err&&err.code!=="auth/popup-closed-by-user"&&err.code!=="auth/cancelled-popup-request")notice("Couldn't sign in. Check that pop-ups are allowed and try again.");
+  const provider=new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:"select_account"});
+  auth.signInWithPopup(provider).catch(err=>{
+    const code=(err&&err.code)||"unknown";
+    if(code==="auth/popup-closed-by-user"||code==="auth/cancelled-popup-request")return;
+    if(code==="auth/popup-blocked"||code==="auth/operation-not-supported-in-this-environment"){
+      notice("Your browser blocked the sign-in pop-up, so we're taking you to Google's sign-in page instead…");
+      auth.signInWithRedirect(provider).catch(e2=>notice("Couldn't sign in ("+((e2&&e2.code)||"unknown")+")."));
+      return;
+    }
+    notice((SIGNIN_HELP[code]||"Couldn't sign in.")+" (Error: "+code+")");
   });
 }
 $("signIn").addEventListener("click",signIn);
@@ -451,6 +466,7 @@ $("signOut").addEventListener("click",()=>{if(auth)auth.signOut()});
   firebase.initializeApp(cfg);
   db=firebase.firestore();auth=firebase.auth();
   canWrite=false;showMe();
+  auth.getRedirectResult().catch(err=>{const code=(err&&err.code)||"unknown";notice((SIGNIN_HELP[code]||"Couldn't sign in.")+" (Error: "+code+")")});
   auth.onAuthStateChanged(u=>{
     me=u?u.uid:null;canWrite=!!u;
     admin=!!(u&&window.OWNER_UID&&u.uid===window.OWNER_UID);
