@@ -273,8 +273,7 @@ function renderStatus(){
 }
 setInterval(renderStatus,60000);
 function render(){
-  const people=new Set(books.map(b=>b.addedBy).filter(Boolean)).size;
-  $("stats").innerHTML=`<span><b>${books.length}</b> book${books.length===1?"":"s"}</span><span><b>${people}</b> contributor${people===1?"":"s"}</span>`;
+    $("stats").innerHTML=`<span><b>${books.length}</b> book${books.length===1?"":"s"}</span>`;
     const shelf=[...books].sort((a,b)=>a.addedAt-b.addedAt);
   const spine=b=>{
     const h=120+((b.title||"").length*7+(b.author||"").length*3)%50;
