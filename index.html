@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>read!</title>
+<title>Shared Bookshelf</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -27,7 +27,7 @@ h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.05;text-w
 .top h1{text-shadow:0 2px 6px rgba(0,0,0,.7),0 0 18px rgba(0,0,0,.5)}
 @media(min-width:801px){.top h1,header.top>p{white-space:nowrap;max-width:none}}
 .top h1{padding-top:clamp(0px,1vw,10px);text-align:center;align-self:center}
-.top{display:flex;flex-direction:column;min-height:clamp(340px,36vw,520px)}.top>.shelf{margin-top:0}.top h1{margin-top:auto;margin-bottom:0;padding-top:0}.top .subtitle{margin:8px auto auto;text-align:center;font-size:18px;opacity:1;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.top{display:flex;flex-direction:column;min-height:clamp(340px,36vw,520px)}.top>.shelf{margin-top:auto}
 @media(max-width:600px){.top{min-height:320px}}
 .top h1{font-size:clamp(32px,5vw,48px)}
 .top p{margin:8px 0 0;opacity:.85;max-width:60ch}
@@ -92,7 +92,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .spoil[open] summary::before{transform:rotate(90deg)}
 .spoil summary:focus-visible{outline:2px solid var(--acc)}
 .fspoil{margin-top:0}.fspoil summary{color:var(--mute);font-weight:500}.fsb{padding:0 10px 10px}
-.warn{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 9px;border-radius:99px;background:light-dark(#f8dfd3,#4a2418);color:var(--rose);font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap} .spoil p{margin:0;padding:0 14px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.spoil p{margin:0;padding:0 14px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .blank{border:1px dashed var(--line);border-radius:12px;padding:32px;text-align:center;color:var(--mute)}
 .modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(29,22,18,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .modal[hidden]{display:none}
@@ -137,8 +137,7 @@ box-shadow:inset 10px 0 0 rgba(0,0,0,.08),inset 13px 0 0 rgba(255,255,255,.35),0
 </head>
 <body>
 <header class="band top">
-  <h1>Reading is cool.</h1>
-   <p class="subtitle">This is better than Goodreads because I designed it. Don't question it.</p>
+  <h1>Our shared bookshelf</h1>
   <div class="shelf" id="shelf" aria-label="Bookshelf"></div>
   <div class="board"></div>
   <div class="status"><div class="latest" id="status" role="status" aria-live="polite"><span class="dot"></span><span>Connecting to the shelf…</span></div><div class="stats" id="stats"></div></div>
@@ -157,11 +156,19 @@ box-shadow:inset 10px 0 0 rgba(0,0,0,.08),inset 13px 0 0 rgba(255,255,255,.35),0
         <input id="fAuthor" maxlength="120" required autocomplete="off">
         <label for="fGenre">Genre *</label>
         <select id="fGenre" required></select>
+        <label for="fStatus">Status</label>
+        <select id="fStatus" required>
+          <option value="" selected disabled>Choose a status</option>
+          <option>Not Started</option>
+          <option>Currently Reading</option>
+          <option>Finished</option>
+          <option>Did not finish</option>
+        </select>
         <label>Rating *</label>
         <div class="stars" id="fStars" role="radiogroup" aria-label="Rating"></div>
         <label for="fNote">Why read it?</label>
         <textarea id="fNote" maxlength="1000"></textarea>
-        <label for="fSummary">Summary</label>
+        <label for="fSummary">Summary *SPOILERS INCLUDED*</label>
         <details class="spoil fspoil" id="fSumBox">
           <summary>Write a summary</summary>
           <div class="fsb"><textarea id="fSummary" maxlength="5000" aria-label="Summary, spoilers included" placeholder="Readers only see this if they open the dropdown"></textarea></div>
@@ -361,7 +368,7 @@ function renderDrawer(){
     <div class="dwin">
       <div class="dwrow"><span class="chip" style="--c:${colorOf(b.genre)}">${esc(b.genre||"Other")}</span>${ck}</div>
       <h4>Why read it?</h4>${b.note?`<p class="note">${esc(b.note)}</p>`:`<p class="meta">No note added.</p>`}
-      ${b.summary?`<details class="spoil"><summary>Summary <span class="warn">⚠ SPOILERS INCLUDED</span></summary><p>${esc(b.summary)}</p></details>`:""}
+      ${b.summary?`<details class="spoil"><summary>Summary *SPOILERS INCLUDED*</summary><p>${esc(b.summary)}</p></details>`:""}
       <p class="meta dwby">Added by ${esc(who)}${b.addedAt?" on "+esc(fmt(b.addedAt)):""}</p>
       ${may?`<div class="foot">${pendingDel===b.id?`<span>Remove this book?</span><button class="link del" data-act="yes" data-id="${esc(b.id)}">Remove</button><button class="link" data-act="no">Keep</button>`
         :`<button class="btn ghost" data-act="edit" data-id="${esc(b.id)}">Edit</button><button class="link del" data-act="del" data-id="${esc(b.id)}">Remove</button>`}</div>`:""}
@@ -417,7 +424,8 @@ $("form").addEventListener("submit",async e=>{
   if(!(profiles[me]&&profiles[me].username)){openNameModal(false);return}
   const title=$("fTitle").value.trim(),author=$("fAuthor").value.trim();
   const genre=$("fGenre").value;
-  if(!title||!author||!genre||!rating){say("Please add a title, an author, a genre and a rating.");(!title?$("fTitle"):!author?$("fAuthor"):!genre?$("fGenre"):$("fStars").querySelector("button")).focus();return}
+  const status=$("fStatus").value;
+  if(!title||!author||!genre||!rating){say("Please add a title, an author, a genre and a rating.");(!title?$("fTitle"):!author?$("fAuthor"):!genre?$("fGenre"):!status?$("fStatus"):$("fStars").querySelector("button")).focus();return}
   const data={title,author,genre:$("fGenre").value,rating,note:$("fNote").value.trim(),summary:$("fSummary").value.trim()};
   $("save").disabled=true;
   try{
@@ -480,7 +488,7 @@ $("signOut").addEventListener("click",()=>{if(auth)auth.signOut()});
     if(!snap.metadata.fromCache){clearTimeout(timer);notice("")}
     const out=[];
     for(const d of snap.docs){const items=(d.data()||{}).items;if(!items||typeof items!=="object")continue;
-      for(const [id,x0] of Object.entries(items)){const x=x0||{};out.push({id:String(id),title:String(x.title||""),author:String(x.author||""),genre:String(x.genre||"Other"),
+      for(const [id,x0] of Object.entries(items)){const x=x0||{};out.push({id:String(id),title:String(x.title||""),author:String(x.author||""),genre:String(x.genre||"Other"),status:String(x.status||""),
         rating:Math.max(0,Math.min(5,Math.round(+x.rating||0))),note:String(x.note||""),summary:String(x.summary||""),addedBy:d.id,addedAt:+x.addedAt||0})}}
     books=out.sort((a,b)=>b.addedAt-a.addedAt);
     loaded=true;render();
