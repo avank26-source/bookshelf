@@ -38,6 +38,7 @@ h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.05;text-w
 .shelf:empty{min-height:28px}
 .board{height:16px;background:var(--wood);margin:0 calc(-1*max(5vw,16px));box-shadow:0 6px 0 rgba(0,0,0,.22) inset}
 .top .status{color:var(--ink);text-shadow:none}
+.divider{flex:none;align-self:flex-end;width:12px;height:150px;margin:0 10px;border-radius:4px 4px 0 0;background:var(--acc);box-shadow:inset -3px 0 0 rgba(0,0,0,.25),inset 2px 0 0 rgba(255,255,255,.3)}
 .spine{flex:none;width:34px;border:0;border-radius:3px 3px 0 0;cursor:pointer;color:var(--spineInk);font:600 12px/1 Inter,sans-serif;
 writing-mode:vertical-rl;transform:rotate(180deg);padding:10px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
 box-shadow:inset -5px 0 0 rgba(0,0,0,.08),inset 3px 0 0 rgba(255,255,255,.45);transition:transform .2s}
@@ -78,7 +79,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .book .in{padding:14px 16px}
 .book h3{font:700 20px/1.2 Fraunces,Georgia,serif;margin:0}
 .meta{color:var(--mute);font-size:14px;margin-top:2px}
-.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--c);color:var(--spineInk);margin-right:6px}
+.stat{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;border:1.5px solid var(--ink);color:var(--ink);margin-right:6px;white-space:nowrap}
 .rate{color:var(--acc);letter-spacing:1px;white-space:nowrap}
 .note{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;font-size:13px;color:var(--mute)}
@@ -271,11 +272,15 @@ setInterval(renderStatus,60000);
 function render(){
   const people=new Set(books.map(b=>b.addedBy).filter(Boolean)).size;
   $("stats").innerHTML=`<span><b>${books.length}</b> book${books.length===1?"":"s"}</span><span><b>${people}</b> contributor${people===1?"":"s"}</span>`;
-  const shelf=[...books].sort((a,b)=>a.addedAt-b.addedAt);
-  $("shelf").innerHTML=shelf.length?shelf.map(b=>{
+    const shelf=[...books].sort((a,b)=>a.addedAt-b.addedAt);
+  const spine=b=>{
     const h=120+((b.title||"").length*7+(b.author||"").length*3)%50;
     return `<button class="spine" style="height:${h}px;background:${colorOf(b.genre)}" data-id="${esc(b.id)}" title="${esc(b.title)} — ${esc(b.author)}">${esc(b.title)}</button>`;
-  }).join(""):"";
+  };
+  const mine=shelf.filter(b=>b.addedBy===me);
+  const others=shelf.filter(b=>b.addedBy!==me);
+  const divider=(mine.length&&others.length)?`<div class="divider" role="separator" aria-label="Your books are on the left, everyone else's on the right"></div>`:"";
+  $("shelf").innerHTML=mine.map(spine).join("")+divider+others.map(spine).join("");
   renderStatus();
   renderDrawer();
   const v=view();
@@ -287,7 +292,7 @@ function render(){
     const confirming=pendingDel===b.id;
     return `<article class="book" id="b-${esc(b.id)}" style="--c:${colorOf(b.genre)}"><div class="tab"></div><div class="in">
       <h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)}</div>
-      <div style="margin-top:6px"><span class="chip">${esc(b.genre||"Other")}</span>${stars}</div>
+      <div style="margin-top:6px"><span class="chip">${esc(b.genre||"Other")}</span>${b.status?`<span class="stat">${esc(b.status)}</span>`:""}${stars}</div>
       ${b.note?`<p class="note">${esc(b.note)}</p>`:""}
       ${b.summary?`<details class="spoil" data-id="${esc(b.id)}"${openSum.has(b.id)?" open":""}><summary>Summary *SPOILERS INCLUDED*</summary><p>${esc(b.summary)}</p></details>`:""}
       <div class="foot"><span>Added by ${esc(who)}${when?" · "+esc(when):""}</span><span class="sp"></span>
@@ -366,7 +371,7 @@ function renderDrawer(){
   $("dwTitle").textContent=b.title;
   $("dwBody").innerHTML=`<div class="cover" style="--c:${colorOf(b.genre)}"><div class="ctitle">${esc(b.title)}</div><div class="cauthor">${esc(b.author)}</div></div>
     <div class="dwin">
-      <div class="dwrow"><span class="chip" style="--c:${colorOf(b.genre)}">${esc(b.genre||"Other")}</span>${ck}</div>
+      <div class="dwrow"><span class="chip" style="--c:${colorOf(b.genre)}">${esc(b.genre||"Other")}</span>${b.status?`<span class="stat">${esc(b.status)}</span>`:""}${ck}</div>
       <h4>Why read it?</h4>${b.note?`<p class="note">${esc(b.note)}</p>`:`<p class="meta">No note added.</p>`}
       ${b.summary?`<details class="spoil"><summary>Summary *SPOILERS INCLUDED*</summary><p>${esc(b.summary)}</p></details>`:""}
       <p class="meta dwby">Added by ${esc(who)}${b.addedAt?" on "+esc(fmt(b.addedAt)):""}</p>
@@ -389,7 +394,7 @@ async function onAct(e){
   const act=b.dataset.act,id=b.dataset.id;
   if(act==="edit"){
     const bk=books.find(x=>x.id===id);if(!bk)return;
-    editing=id;$("fTitle").value=bk.title||"";$("fAuthor").value=bk.author||"";$("fGenre").value=bk.genre||"Other";
+    editing=id;$("fTitle").value=bk.title||"";$("fAuthor").value=bk.author||"";$("fGenre").value=bk.genre||"Other";$("fStatus").value=bk.status||"";
     $("fNote").value=bk.note||"";$("fSummary").value=bk.summary||"";$("fSumBox").open=!!bk.summary;rating=bk.rating||0;drawStars();
     $("formTitle").textContent="Edit book";$("save").textContent="Save changes";$("cancel").hidden=false;say("");
     closeDrawer();$("fTitle").focus();$("form").scrollIntoView({block:"start"});
