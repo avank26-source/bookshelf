@@ -79,6 +79,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .book .in{padding:14px 16px}
 .book h3{font:700 20px/1.2 Fraunces,Georgia,serif;margin:0}
 .meta{color:var(--mute);font-size:14px;margin-top:2px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--c);color:var(--spineInk);margin-right:6px}
 .stat{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;border:1.5px solid var(--ink);color:var(--ink);margin-right:6px;white-space:nowrap}
 .rate{color:var(--acc);letter-spacing:1px;white-space:nowrap}
 .note{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -93,6 +94,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .spoil[open] summary::before{transform:rotate(90deg)}
 .spoil summary:focus-visible{outline:2px solid var(--acc)}
 .fspoil{margin-top:0}.fspoil summary{color:var(--mute);font-weight:500}.fsb{padding:0 10px 10px}
+.warn{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 9px;border-radius:99px;background:light-dark(#f8dfd3,#4a2418);color:var(--rose);font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
 .spoil p{margin:0;padding:0 14px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .blank{border:1px dashed var(--line);border-radius:12px;padding:32px;text-align:center;color:var(--mute)}
 .modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(29,22,18,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -157,7 +159,7 @@ box-shadow:inset 10px 0 0 rgba(0,0,0,.08),inset 13px 0 0 rgba(255,255,255,.35),0
         <input id="fAuthor" maxlength="120" required autocomplete="off">
         <label for="fGenre">Genre *</label>
         <select id="fGenre" required></select>
-        <label for="fStatus">Status</label>
+        <label for="fStatus">Status *</label>
         <select id="fStatus" required>
           <option value="" selected disabled>Choose a status</option>
           <option>Not Started</option>
@@ -169,7 +171,7 @@ box-shadow:inset 10px 0 0 rgba(0,0,0,.08),inset 13px 0 0 rgba(255,255,255,.35),0
         <div class="stars" id="fStars" role="radiogroup" aria-label="Rating"></div>
         <label for="fNote">Why read it?</label>
         <textarea id="fNote" maxlength="1000"></textarea>
-        <label for="fSummary">Summary *SPOILERS INCLUDED*</label>
+        <label for="fSummary">Summary</label>
         <details class="spoil fspoil" id="fSumBox">
           <summary>Write a summary</summary>
           <div class="fsb"><textarea id="fSummary" maxlength="5000" aria-label="Summary, spoilers included" placeholder="Readers only see this if they open the dropdown"></textarea></div>
@@ -373,7 +375,7 @@ function renderDrawer(){
     <div class="dwin">
       <div class="dwrow"><span class="chip" style="--c:${colorOf(b.genre)}">${esc(b.genre||"Other")}</span>${b.status?`<span class="stat">${esc(b.status)}</span>`:""}${ck}</div>
       <h4>Why read it?</h4>${b.note?`<p class="note">${esc(b.note)}</p>`:`<p class="meta">No note added.</p>`}
-      ${b.summary?`<details class="spoil"><summary>Summary *SPOILERS INCLUDED*</summary><p>${esc(b.summary)}</p></details>`:""}
+      ${b.summary?`<details class="spoil"><summary>Summary <span class="warn">⚠ SPOILERS INCLUDED</span></summary><p>${esc(b.summary)}</p></details>`:""}
       <p class="meta dwby">Added by ${esc(who)}${b.addedAt?" on "+esc(fmt(b.addedAt)):""}</p>
       ${may?`<div class="foot">${pendingDel===b.id?`<span>Remove this book?</span><button class="link del" data-act="yes" data-id="${esc(b.id)}">Remove</button><button class="link" data-act="no">Keep</button>`
         :`<button class="btn ghost" data-act="edit" data-id="${esc(b.id)}">Edit</button><button class="link del" data-act="del" data-id="${esc(b.id)}">Remove</button>`}</div>`:""}
@@ -430,8 +432,8 @@ $("form").addEventListener("submit",async e=>{
   const title=$("fTitle").value.trim(),author=$("fAuthor").value.trim();
   const genre=$("fGenre").value;
   const status=$("fStatus").value;
-  if(!title||!author||!genre||!rating){say("Please add a title, an author, a genre and a rating.");(!title?$("fTitle"):!author?$("fAuthor"):!genre?$("fGenre"):!status?$("fStatus"):$("fStars").querySelector("button")).focus();return}
-  const data={title,author,genre:$("fGenre").value,rating,note:$("fNote").value.trim(),summary:$("fSummary").value.trim()};
+  if(!title||!author||!genre||!status||!rating){say("Please add a title, an author, a genre, a status and a rating.");(!title?$("fTitle"):!author?$("fAuthor"):!genre?$("fGenre"):!status?$("fStatus"):$("fStars").querySelector("button")).focus();return}
+  const data={title,author,genre:$("fGenre").value,status,rating,note:$("fNote").value.trim(),summary:$("fSummary").value.trim()};
   $("save").disabled=true;
   try{
     if(editing){const id=editing,old=books.find(x=>x.id===id);if(!old)throw{code:"gone"};await writeShelf(old.addedBy,items=>{items[id]={...data,addedAt:old.addedAt||Date.now(),editedAt:Date.now()}});say("Saved.")}
