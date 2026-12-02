@@ -20,6 +20,7 @@
 --stbg:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.25));--pop:light-dark(rgba(224,180,104,.75),rgba(201,138,46,.55));--spineInk:#3b2a22}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
@@ -38,14 +39,14 @@ h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.05;text-w
 .shelf:empty{min-height:28px}
 .board{height:16px;background:var(--wood);margin:0 calc(-1*max(5vw,16px));box-shadow:0 6px 0 rgba(0,0,0,.22) inset}
 .top .status{color:var(--ink);text-shadow:none}
-.divider{flex:none;align-self:flex-end;width:12px;height:150px;margin:0 10px;border-radius:0;background:#FFFFFF;box-shadow:inset -3px 0 0 rgba(0,0,0,.25),inset 2px 0 0 rgba(22, 1, 1,.3)}
+.divider{flex:none;align-self:flex-end;width:12px;height:150px;margin:0 10px;border-radius:0px 0px 0 0;background:#FFFFFF;box-shadow:inset -3px 0 0 rgba(0,0,0,.25),inset 2px 0 0 rgba(22, 1, 1,.3)}
 .spine{flex:none;width:34px;border:0;border-radius:3px 3px 0 0;cursor:pointer;color:var(--spineInk);font:600 12px/1 Inter,sans-serif;
 writing-mode:vertical-rl;transform:rotate(180deg);padding:10px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
 box-shadow:inset -5px 0 0 rgba(0,0,0,.08),inset 3px 0 0 rgba(255,255,255,.45);transition:transform .2s}
 .spine:hover,.spine:focus-visible{transform:rotate(180deg) translateY(8px);outline:2px solid var(--acc)}
 .empty-shelf{color:var(--bandInk);opacity:.75;align-self:center;padding:20px 0}
 .status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 calc(-1*max(5vw,16px));padding:10px max(5vw,16px);background:var(--stbg);font-size:14px;color:var(--bandInk)}
-.status .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(#ED6AFF);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.status .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
 .latest{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1 1 auto}
 .status .stats{margin:0 0 0 auto;opacity:.9;font-size:14px}
 .status b{font-weight:600}.status .ago{opacity:.75;white-space:nowrap}
@@ -141,7 +142,7 @@ box-shadow:inset 10px 0 0 rgba(0,0,0,.08),inset 13px 0 0 rgba(255,255,255,.35),0
 <body>
 <header class="band top">
   <h1>Reading is cool.</h1>
-  <p class="subtitle">This is better than Goodreads because I designed it. Don't question it.</p>
+  <p class="subtitle">This is better than GoodReads because I designed it. Don't question it.</p>
   <div class="shelf" id="shelf" aria-label="Bookshelf"></div>
   <div class="board"></div>
   <div class="status"><div class="latest" id="status" role="status" aria-live="polite"><span class="dot"></span><span>Connecting to the shelf…</span></div><div class="stats" id="stats"></div></div>
@@ -168,14 +169,14 @@ box-shadow:inset 10px 0 0 rgba(0,0,0,.08),inset 13px 0 0 rgba(255,255,255,.35),0
           <option>Finished</option>
           <option>Did not finish</option>
         </select>
-        <label>Rating *</label>
+        <label id="ratingLabel">Rating *</label>
         <div class="stars" id="fStars" role="radiogroup" aria-label="Rating"></div>
         <label for="fNote">Why read it?</label>
         <textarea id="fNote" maxlength="1000"></textarea>
         <label for="fSummary">Summary</label>
         <details class="spoil fspoil" id="fSumBox">
           <summary>Write a summary</summary>
-          <div class="fsb"><textarea id="fSummary" maxlength="5000" aria-label="Summary, spoilers included" placeholder="Users only see this if they open the dropdown"></textarea></div>
+          <div class="fsb"><textarea id="fSummary" maxlength="5000" aria-label="Summary, spoilers included" placeholder="Readers only see this if they open the dropdown"></textarea></div>
         </details>
         <div class="row">
           <button class="btn" id="save" type="submit">Add to shelf</button>
@@ -246,6 +247,15 @@ function drawStars(){
 $("fStars").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const n=+b.dataset.n;rating=rating===n?0:n;drawStars()});
 drawStars();
 
+function updateRating(){
+  const done=$("fStatus").value==="Finished";
+  $("ratingLabel").hidden=!done;
+  $("fStars").hidden=!done;
+  if(!done){rating=0;drawStars()}
+}
+$("fStatus").addEventListener("change",updateRating);
+updateRating();
+
 function notice(t){$("notice").innerHTML=t?`<div class="notice">${esc(t)}</div>`:""}
 function say(t){$("msg").textContent=t}
 
@@ -273,7 +283,7 @@ function renderStatus(){
 }
 setInterval(renderStatus,60000);
 function render(){
-    $("stats").innerHTML=`<span><b>${books.length}</b> book${books.length===1?"":"s"}</span>`;
+  $("stats").innerHTML=`<span><b>${books.length}</b> book${books.length===1?"":"s"}</span>`;
     const shelf=[...books].sort((a,b)=>a.addedAt-b.addedAt);
   const spine=b=>{
     const h=120+((b.title||"").length*7+(b.author||"").length*3)%50;
@@ -388,7 +398,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawerId!==null&&$(
 $("list").addEventListener("toggle",e=>{const d=e.target;if(!d.matches||!d.matches("details.spoil"))return;d.open?openSum.add(d.dataset.id):openSum.delete(d.dataset.id)},true);
 ["q","fg","sort"].forEach(id=>$(id).addEventListener("input",render));
 
-function resetForm(){editing=null;$("form").reset();$("fSumBox").open=false;rating=0;drawStars();$("formTitle").textContent="Add a book";$("save").textContent="Add to shelf";$("cancel").hidden=true}
+function resetForm(){editing=null;$("form").reset();$("fSumBox").open=false;rating=0;drawStars();updateRating();$("formTitle").textContent="Add a book";$("save").textContent="Add to shelf";$("cancel").hidden=true}
 $("cancel").addEventListener("click",()=>{resetForm();say("")});
 
 async function onAct(e){
@@ -397,7 +407,7 @@ async function onAct(e){
   if(act==="edit"){
     const bk=books.find(x=>x.id===id);if(!bk)return;
     editing=id;$("fTitle").value=bk.title||"";$("fAuthor").value=bk.author||"";$("fGenre").value=bk.genre||"Other";$("fStatus").value=bk.status||"";
-    $("fNote").value=bk.note||"";$("fSummary").value=bk.summary||"";$("fSumBox").open=!!bk.summary;rating=bk.rating||0;drawStars();
+    $("fNote").value=bk.note||"";$("fSummary").value=bk.summary||"";$("fSumBox").open=!!bk.summary;rating=bk.rating||0;drawStars();updateRating();
     $("formTitle").textContent="Edit book";$("save").textContent="Save changes";$("cancel").hidden=false;say("");
     closeDrawer();$("fTitle").focus();$("form").scrollIntoView({block:"start"});
   }else if(act==="del"){pendingDel=id;render()}
@@ -432,8 +442,9 @@ $("form").addEventListener("submit",async e=>{
   const title=$("fTitle").value.trim(),author=$("fAuthor").value.trim();
   const genre=$("fGenre").value;
   const status=$("fStatus").value;
-  if(!title||!author||!genre||!status||!rating){say("Please add a title, an author, a genre, a status and a rating.");(!title?$("fTitle"):!author?$("fAuthor"):!genre?$("fGenre"):!status?$("fStatus"):$("fStars").querySelector("button")).focus();return}
-  const data={title,author,genre:$("fGenre").value,status,rating,note:$("fNote").value.trim(),summary:$("fSummary").value.trim()};
+  const needRating=status==="Finished";
+  if(!title||!author||!genre||!status||(needRating&&!rating)){say(needRating?"Please add a title, an author, a genre, a status and a rating.":"Please add a title, an author, a genre and a status.");(!title?$("fTitle"):!author?$("fAuthor"):!genre?$("fGenre"):!status?$("fStatus"):$("fStars").querySelector("button")).focus();return}
+  const data={title,author,genre:$("fGenre").value,status,rating:needRating?rating:0,note:$("fNote").value.trim(),summary:$("fSummary").value.trim()};
   $("save").disabled=true;
   try{
     if(editing){const id=editing,old=books.find(x=>x.id===id);if(!old)throw{code:"gone"};await writeShelf(old.addedBy,items=>{items[id]={...data,addedAt:old.addedAt||Date.now(),editedAt:Date.now()}});say("Saved.")}
